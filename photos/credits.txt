@@ -6,4 +6,10 @@ VIRAT KOHLI https://rqj50k3knwnl9yp7.public.blob.vercel-storage.com/player/7156/
 
 ROHIT SHARMA https://static.toiimg.com/photo/119128251.cms
 
+JASPRIT BUMRAH https://www.iplt20.com/_next/image?url=%2Fapi%2Fteam-assets%3Fpathname%3Dplayer%252F8903%252F1854%252F16096.png%26brand%3Dipl%26fallback%3Dfallback-player-men&w=1080&q=75
+
+ravindra-jadeja https://share.google/PHx0xrOnjIyXYQUEz
+
+hardik-pandya.jpg https://share.google/rMCQgmRTKKgqgviT9
+
 
