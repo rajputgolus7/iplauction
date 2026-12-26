@@ -23,7 +23,8 @@ if($in['op']!=='get'){
     $mine=$cur?($cur['u']===$uid||($host&&$cur['u']==='')):true;
     if(!$mine)fail(403);
     if($in['op']==='del')unset($s['teams'][$f]);
-    else{ $u=$d['u']??null; if($u!==$uid&&!($u===''&&$host&&!empty($room['solo'])))fail(403); $s['teams'][$f]=$d; }
+    else{ $u=$d['u']??null; if($u!==$uid&&!($u===''&&$host&&!empty($room['solo'])))fail(403); if($u!=='')foreach($s['teams'] as $k=>$v)if($v['u']===$u&&(string)$k!==(string)$f)unset($s['teams'][$k]);
+      $s['teams'][$f]=$d; }
   }
   ftruncate($h,0); rewind($h); fwrite($h,$guard.json_encode($s));
 }

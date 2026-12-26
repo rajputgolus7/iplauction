@@ -50,6 +50,8 @@ label{display:block}label input{width:auto;margin:0 8px 0 0}.row{display:flex;ju
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 .em img,.seat img{max-width:80%;max-height:90%}.pick{outline:4px solid #fff;transform:scale(1.12)}.hint{color:#b3132b;font-weight:700}
 #snd{width:auto;margin:0;padding:4px 10px}.conf{position:fixed;top:-12px;width:9px;height:14px;z-index:20;pointer-events:none;animation:drop 2.6s linear forwards}@keyframes drop{to{transform:translateY(105vh) rotate(720deg)}}
+.av{width:min(20vh,150px);height:min(20vh,150px);margin:auto;display:block}
+.pads{display:flex;gap:6px}.pads button{line-height:1.2;padding:6px 2px}.pads small{display:block;font-weight:400}
 </style></head><body><main>
 <header><h1>Auction Room</h1><small>Unofficial fan game</small><button id="snd" onclick="mute()">Sound on</button></header>
 <div id="app">Connecting…</div>
@@ -88,6 +90,18 @@ function celebrate(big){
  for(let i=0;i<(big?90:30);i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}%;background:${F[i%10][1]};animation-delay:${Math.random()*.6}s`;document.body.append(c);setTimeout(()=>c.remove(),3400)}
 }
 function choose(f){sel=f;err='';shown='';const c=$('cd')&&$('cd').value;$('app').innerHTML='';draw();if(c)$('cd').value=c}
+function avatar(p){
+ let h=0;for(const c of p.n)h=(h*31+c.charCodeAt(0))>>>0;
+ const r=n=>{h=(h*1103515245+12345)>>>0;return (h>>>16)%n};
+ const skin=['#f1c7a3','#d9a47a','#b97f57','#8d5a3b'][r(4)],hair=['#171210','#3b2416','#6b4423','#a8743a'][r(4)],kit=F[r(10)][1],cap=F[r(10)][1],style=r(3),beard=r(2);
+ const ini=p.n.split(' ').map(w=>w[0]).join('').slice(0,3);
+ const bat=![4,5].includes(p.k),ball=![1,2,8].includes(p.k);
+ return `<svg class="av" viewBox="0 0 100 100" role="img" aria-label="Cartoon cricketer"><circle cx="50" cy="50" r="49" fill="#cfe6ff"/>${bat?'<path d="M80 30l9 3-14 52-9-3z" fill="#d9a85c"/>':''}
+ <path d="M18 100Q20 66 50 66T82 100Z" fill="${kit}"/><text x="50" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">${ini}</text>
+ ${style===2?`<path d="M27 40Q24 70 36 66H64Q76 70 73 40Z" fill="${hair}"/>`:''}<circle cx="50" cy="43" r="22" fill="${skin}"/>
+ ${beard?`<path d="M30 46Q33 70 50 68T70 46Q62 58 50 56T30 46" fill="${hair}"/>`:''}<circle cx="42" cy="43" r="2.5"/><circle cx="58" cy="43" r="2.5"/><path d="M43 55q7 5 14 0" stroke="#7a2030" stroke-width="2.5" fill="none"/>
+ ${style?`<path d="M27 40Q26 14 50 15T73 40Q64 26 50 29T27 40" fill="${hair}"/>`:`<path d="M27 34Q28 13 50 14T73 34Z" fill="${cap}"/><path d="M45 31h36v6H45z" fill="${cap}"/>`}
+ ${ball?'<circle cx="18" cy="72" r="9" fill="#c62336"/><path d="M11 67q9 5 14 11" stroke="#fff" fill="none"/>':''}</svg>`}
 function pass(){passed=S.i;draw()}
 const emb=f=>`<div class="em" style="background:${F[f][1]}">${F[f][0]}${logo(f)}</div>`;
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -108,9 +122,13 @@ function join(c,create,solo){
   const ref=db.doc('r/'+c);
   if(create)await ref.set({host:me,phase:'lobby',sets:[0],solo:!!solo,i:0,order:[],sold:[]});
   else{const x=await ref.get();if(!x.exists){err='No room with that code.';return draw()}
-   if(x.data().solo&&x.data().host!==me){err='That is a solo practice room.';return draw()}}
+   if(x.data().solo&&x.data().host!==me){err='That is a solo practice room.';return draw()}
+   const all=(await db.collection('r/'+c+'/t').get()).docs,own=all.some(d=>d.data().u===me);
+   if(!own&&x.data().phase!=='lobby'){err='That auction has already started.';return draw()}
+   if(!own&&all.some(d=>d.id===String(sel))){err=F[sel][0]+' is already taken. Tap another team, then join again.';return draw()}}
   code=c;location.hash=c;
-  if(sel!==null){const x=await seat(sel).get();if(!x.exists||x.data().u===me)await seat(sel).set(blank(sel,me))}
+  const all=(await db.collection('r/'+c+'/t').get()).docs;
+  if(sel!==null&&!all.some(d=>d.data().u===me)){const x=await seat(sel).get();if(!x.exists)await seat(sel).set(blank(sel,me))}
   ref.onSnapshot(x=>{S=x.exists?x.data():null;draw()});
   db.collection('r/'+c+'/t').onSnapshot(q=>{T={};q.docs.forEach(d=>T[d.id]=d.data());draw()});
  });
@@ -127,7 +145,8 @@ async function start(){
  await run(async()=>{for(let f=0;f<10;f++)if(S.solo&&!T[f])await seat(f).set({...blank(f,''),bot:1})});
  if(!err)save({phase:'bid',i:0,sold:[],re:false,order:S.sets.flatMap(k=>mix(P.map((p,i)=>i).filter(i=>P[i].k===k)))});
 }
-function bid(){const f=mine(),a=price();run(()=>seat(f).set({...T[f],bi:S.i,amt:a,ts:Date.now()}))}
+function bid(step){const f=mine(),t=best(),a=step?(t?t.amt:cur().b)+step:price();
+ if(S.phase!=='bid'||why(f)||a>left(f))return;run(()=>seat(f).set({...T[f],bi:S.i,amt:a,ts:Date.now()}))}
 function botBid(){
  const a=price(),id=S.order[S.i];
  const ok=Object.keys(T).filter(f=>T[f].bot&&!why(f)&&a<=cur().b*(((+f+3)*(id+7)*37%101)/20));
@@ -171,9 +190,10 @@ function draw(){
     const no=my===undefined?'Watching':passed===S.i?'You passed':why(my),lf=bidding?(t?+t.f:null):last?last.u:null;
     const at=Math.max(0,here.indexOf(+my));
     const seats=here.map((f,n)=>{const a=(n-at)/here.length*2*Math.PI+Math.PI/2;return `<div class="seat ${String(f)===my?'me':''} ${lf===f?'lead':''}" style="left:${50+46*Math.cos(a)}%;top:${50+46*Math.sin(a)}%"><b style="background:${F[f][1]}">${F[f][0]}</b></div>`}).join('');
-    h=`<div class="stage ${mood}"><div class="anchor"><div class="say" id="say">${esc(say)}</div>${ANCHOR}</div><div class="screen"><div>${SETS[p.k][0]}, ${S.i+1} of ${S.order.length}</div><div class="${mood==='intro'?'in':''}"><div class="face">${p.n.split(' ').map(w=>w[0]).join('').slice(0,3)}</div><h2>${p.n}</h2><div>${p.c}, base ${money(p.b)}</div></div>${bidding?'':`<div class="stamp">${last?'SOLD':'UNSOLD'}</div>`}</div></div>
+    h=`<div class="stage ${mood}"><div class="anchor"><div class="say" id="say">${esc(say)}</div>${ANCHOR}</div><div class="screen"><div>${SETS[p.k][0]}, ${S.i+1} of ${S.order.length}</div><div class="${mood==='intro'?'in':''}">${avatar(p)}<h2>${p.n}</h2><div>${p.c}, base ${money(p.b)}</div></div>${bidding?'':`<div class="stamp">${last?'SOLD':'UNSOLD'}</div>`}</div></div>
     <div class="floor"><div class="ring"><div class="table">${lf===null?'':`<div class="em crest" style="background:${F[lf][1]}">${F[lf][0]}${logo(lf)}</div>`}<div class="num">${money(last?last.a:t?t.amt:p.b)}</div></div>${seats}</div></div>
-    <div class="foot"><div class="bar"><i id="tm"></i></div><div class="acts"><button onclick="bid()" ${no||!bidding?'disabled':''}>${!bidding?'Next player coming':no||'Raise paddle: '+money(price())}</button>${S.solo?`<button style="flex:1" onclick="pass()" ${!bidding||passed===S.i||(t&&t.f===my)?'disabled':''}>${passed===S.i?'Passed':'Pass'}</button>`:''}<details><summary>Squads</summary><div class="box list">${squads}</div></details>${host?`<details><summary>Menu</summary><button onclick="save({phase:'done'})">End auction</button></details>`:''}</div></div>`;
+    <div class="foot"><div class="bar"><i id="tm"></i></div><div class="pads">${[0,25,50,100,200].map(n=>{const a=n?(t?t.amt:p.b)+n:price();return `<button onclick="bid(${n})" ${no||!bidding||a>left(my)?'disabled':''}>${n?'+'+(n<100?n+' L':n/100+' Cr'):t?'Next bid':'Base'}<small>${money(a)}</small></button>`}).join('')}</div>
+    <p class="hint" style="margin:2px 0">${bidding?no||'Choose a paddle':'Next player coming'}</p><div class="acts">${S.solo?`<button style="flex:1" onclick="pass()" ${!bidding||passed===S.i||(t&&t.f===my)?'disabled':''}>${passed===S.i?'Passed':'Pass'}</button>`:''}<details><summary>Squads</summary><div class="box list">${squads}</div></details>${host?`<details><summary>Menu</summary><button onclick="save({phase:'done'})">End auction</button></details>`:''}</div></div>`;
    }
   }
   if(err)h+=`<p role="alert">${esc(err)}</p>`;
