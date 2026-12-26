@@ -51,7 +51,7 @@ label{display:block}label input{width:auto;margin:0 8px 0 0}.row{display:flex;ju
 .em img,.seat img{max-width:80%;max-height:90%}.pick{outline:4px solid #fff;transform:scale(1.12)}.hint{color:#b3132b;font-weight:700}
 #snd{width:auto;margin:0;padding:4px 10px}.conf{position:fixed;top:-12px;width:9px;height:14px;z-index:20;pointer-events:none;animation:drop 2.6s linear forwards}@keyframes drop{to{transform:translateY(105vh) rotate(720deg)}}
 .av{width:min(20vh,150px);height:min(20vh,150px);margin:auto;display:block}
-.ph{position:relative;width:min(20vh,150px);margin:auto}.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:50%;border:4px solid #fff}
+.ph{position:relative;width:min(20vh,150px);margin:auto}.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:50%;border:4px solid #fff;background:#cfe6ff}
 .pads{display:flex;gap:6px}.pads button{line-height:1.2;padding:6px 2px}.pads small{display:block;font-weight:400}
 .pads{justify-content:center;gap:16px;align-items:flex-end}button.pad{width:auto;background:none;box-shadow:none;padding:0;margin:0;display:flex;flex-direction:column;align-items:center;color:#fff}
 .pad span{width:max(68px,11vh);height:max(68px,11vh);border-radius:50%;display:flex;flex-direction:column;justify-content:center;font-weight:700;line-height:1.1;background:radial-gradient(circle at 35% 30%,#ef5a5a,#a3142c);border:4px solid #ffe2a8;box-shadow:0 4px 8px #0005}
@@ -64,8 +64,10 @@ button.pad.fly{position:fixed;z-index:30;pointer-events:none;animation:lift .9s 
 .banner{left:50%;top:40%;translate:-50% -50%;width:min(92vw,520px);padding:12px;text-align:center;color:#fff;border:6px solid #ffd35a;border-radius:18px;font:600 clamp(34px,8vw,58px)/1.05 Teko,sans-serif;text-shadow:0 3px 6px #0008;box-shadow:0 14px 40px #0007;animation:boom 3.3s both}
 .banner small{display:block;font-size:.5em}@keyframes boom{0%{transform:scale(0) rotate(-12deg)}12%{transform:scale(1.15) rotate(3deg)}20%,85%{transform:scale(1);opacity:1}100%{transform:scale(.8);opacity:0}}
 .spark{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px 2px #ffd35a88;opacity:0;animation:spark .9s ease-out forwards}@keyframes spark{0%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+.em,.seat b{position:relative}.em img,.seat b img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;background:#fff;padding:2px;border-radius:8px}
+.em:has(img:not([hidden])){clip-path:none;border-radius:8px}
 </style></head><body><main>
-<header><h1>Auction Room</h1><small>Unofficial fan game · <a href="photos/credits.txt" target="_blank">Photo credits</a></small><button id="snd" onclick="mute()">Sound on</button></header>
+<header><h1>Auction Room</h1><small>Unofficial fan game · v3 · <a href="photos/credits.txt" target="_blank">Photo credits</a></small><button id="snd" onclick="mute()">Sound on</button></header>
 <div id="app">Connecting…</div>
 </main>
 <script>
@@ -90,7 +92,12 @@ const P=SETS.flatMap((s,k)=>s[2].split(',').map(n=>({n,k,b:s[1],c:(NAT.find(x=>x
 const F=[['CSK','#c99700'],['DC','#2563eb'],['GT','#1e3a5f'],['KKR','#5b21b6'],['LSG','#0891b2'],['MI','#1d4ed8'],['PBKS','#dc2626'],['RR','#db2777'],['RCB','#991b1b'],['SRH','#ea580c']];
 const ANCHOR=`<svg viewBox="0 0 120 170" role="img" aria-label="Cartoon auctioneer"><g class="head"><path d="M32 45Q35 8 62 10Q92 12 90 50L96 92H26Z" fill="#2b1a14"/><circle cx="61" cy="46" r="23" fill="#e8b08a"/><path d="M37 42Q42 18 70 22Q84 28 85 44Q62 40 52 29Q48 40 37 42" fill="#2b1a14"/><circle cx="53" cy="47" r="2.5"/><circle cx="70" cy="47" r="2.5"/><path class="m1" d="M53 58q9 7 17 0" stroke="#a3283b" stroke-width="3" fill="none"/><ellipse class="m2" cx="61" cy="60" rx="6" ry="5" fill="#a3283b"/></g><path d="M38 76Q61 66 84 76L94 135H28Z" fill="#1f3a93"/><g class="al"><path d="M42 86L18 108" stroke="#e8b08a" stroke-width="9" stroke-linecap="round"/></g><g class="ar"><path d="M80 86L104 108" stroke="#e8b08a" stroke-width="9" stroke-linecap="round"/><path d="M98 114l14-16" stroke="#8a5a2b" stroke-width="5"/><rect x="100" y="88" width="20" height="11" rx="3" fill="#ffd35a" transform="rotate(40 110 94)"/></g><path d="M22 122h78l-8 48H30Z" fill="#8a5a2b"/><rect x="18" y="115" width="86" height="11" rx="3" fill="#b77b40"/></svg>`;
 // optional: put logo files you are allowed to use in logos/CSK.png etc.
-const logo=f=>`<img src="logos/${F[f][0]}.png" alt="" onerror="this.remove()">`;
+// try common extensions and capitalisation before falling back
+// images stay hidden until they load; missing names are not requested again
+const bad=new Set();
+function nx(i){bad.add(i.getAttribute('src'));const l=i.dataset.alt.split('|').filter(Boolean),n=l.shift();if(!n)return i.remove();i.dataset.alt=l.join('|');i.src=n}
+const pic=(dir,names)=>{const l=names.flatMap(n=>['png','jpg','jpeg','webp','PNG','JPG'].map(e=>dir+'/'+n+'.'+e)).filter(u=>!bad.has(u));return l.length?`<img src="${l[0]}" data-alt="${l.slice(1).join('|')}" alt="" hidden onload="this.hidden=false" onerror="nx(this)">`:''};
+const logo=f=>pic('logos',[F[f][0],F[f][0].toLowerCase()]);
 let sel=null,passed=-1,ac,quiet=false,party='';
 function tone(f,at,d,v,type){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.4,d/4));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 let chord=0;
@@ -127,7 +134,7 @@ function avatar(p){
  ${ball?'<circle cx="18" cy="72" r="9" fill="#c62336"/><path d="M11 67q9 5 14 11" stroke="#fff" fill="none"/>':''}</svg>`}
 // a licensed photo in photos/first-last.jpg replaces the cartoon
 const slug=n=>n.toLowerCase().replace(/ /g,'-');
-const photo=p=>`<div class="ph">${avatar(p)}<img src="photos/${slug(p.n)}.jpg" alt="" onerror="this.remove()"></div>`;
+const photo=p=>`<div class="ph">${avatar(p)}${pic('photos',[slug(p.n),p.n.replace(/ /g,'-'),p.n.replace(/ /g,'_')])}</div>`;
 function raise(el,n){
  const r=el.getBoundingClientRect(),c=el.cloneNode(true);c.removeAttribute('onclick');c.classList.add('fly');c.style.left=r.left+'px';c.style.top=r.top+'px';
  document.body.append(c);setTimeout(()=>c.remove(),900);bid(n);
@@ -219,7 +226,7 @@ function draw(){
     const say=bidding?(t?`${money(t.amt)} from ${F[t.f][0]}!`:`Next up, ${p.n}!`):last?`Sold to ${F[last.u][0]}!`:'No bids. Unsold.';
     const no=my===undefined?'Watching':passed===S.i?'You passed':why(my),lf=bidding?(t?+t.f:null):last?last.u:null;
     const at=Math.max(0,here.indexOf(+my));
-    const seats=here.map((f,n)=>{const a=(n-at)/here.length*2*Math.PI+Math.PI/2;return `<div class="seat ${String(f)===my?'me':''} ${lf===f?'lead':''}" style="left:${50+46*Math.cos(a)}%;top:${50+46*Math.sin(a)}%"><b style="background:${F[f][1]}">${F[f][0]}</b></div>`}).join('');
+    const seats=here.map((f,n)=>{const a=(n-at)/here.length*2*Math.PI+Math.PI/2;return `<div class="seat ${String(f)===my?'me':''} ${lf===f?'lead':''}" style="left:${50+46*Math.cos(a)}%;top:${50+46*Math.sin(a)}%"><b style="background:${F[f][1]}">${F[f][0]}${logo(f)}</b></div>`}).join('');
     h=`<div class="stage ${mood}"><div class="anchor"><div class="say" id="say">${esc(say)}</div>${ANCHOR}</div><div class="screen ${last?'won':''}" ${last?`style="background:${F[last.u][1]}"`:''}><div>${SETS[p.k][0]}, ${S.i+1} of ${S.order.length}</div><div class="${mood==='intro'?'in':''}">${photo(p)}<h2>${p.n}</h2><div>${p.c}, base ${money(p.b)}</div></div>${bidding?'':`<div class="stamp">${last?'SOLD':'UNSOLD'}</div>`}</div></div>
     <div class="floor"><div class="ring"><div class="table">${lf===null?'':`<div class="em crest" style="background:${F[lf][1]}">${F[lf][0]}${logo(lf)}</div>`}<div class="num">${money(last?last.a:t?t.amt:p.b)}</div></div>${seats}</div></div>
     <div class="foot"><div class="bar"><i id="tm"></i></div><div class="pads">${[0,25,50,100].map(n=>{const a=n?(t?t.amt:p.b)+n:price();return `<button class="pad ${n?'':'next'}" onclick="raise(this,${n})" ${no||!bidding||a>left(my)?'disabled':''}><span>${n?'+'+(n<100?n+' L':n/100+' Cr'):t?'Next bid':'Base'}<small>${money(a)}</small></span></button>`}).join('')}</div>
