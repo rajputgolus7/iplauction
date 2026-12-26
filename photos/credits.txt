@@ -1,2 +1,9 @@
 Photo credits
 Add one line per photo: player, photographer, licence, source link.
+MS DHONI https://www.iplt20.com/_next/image?url=%2Fapi%2Fteam-assets%3Fpathname%3Dplayer%252F8903%252F1622%252F11318.png%26brand%3Dipl%26fallback%3Dfallback-player-men&w=1080&q=75
+
+VIRAT KOHLI https://rqj50k3knwnl9yp7.public.blob.vercel-storage.com/player/7156/2138/13144.png
+
+ROHIT SHARMA https://static.toiimg.com/photo/119128251.cms
+
+
