@@ -66,8 +66,32 @@ button.pad.fly{position:fixed;z-index:30;pointer-events:none;animation:lift .9s 
 .spark{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px 2px #ffd35a88;opacity:0;animation:spark .9s ease-out forwards}@keyframes spark{0%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
 .em,.seat b{position:relative}.em img,.seat b img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain;background:#fff;padding:2px;border-radius:8px}
 .em:has(img:not([hidden])){clip-path:none;border-radius:8px}
+/* phones */
+.screen,.floor,.stage,.foot,.box,.poster{min-width:0}
+@media(max-width:700px),(max-height:500px){
+body{background:linear-gradient(#f7ead0 68%,#b9804a 68%,#8f5c30) fixed}main{padding:4px 8px;gap:4px}
+header h1{font-size:22px;white-space:nowrap}header small{font-size:11px;text-align:center}#snd{font-size:12px;white-space:nowrap}
+.cols{grid-template-columns:minmax(0,1fr)}.poster{padding:8px;border-width:4px}.poster .cup,.poster p{display:none}.poster h2{font-size:28px!important}
+.emblems{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.em{height:40px;font-size:16px;padding:0;margin:0}
+.game{grid-template:minmax(0,1fr) minmax(0,1fr) auto/minmax(0,1fr)}
+.stage{padding:5px;gap:5px}.anchor{width:30%}.say{font-size:12px}.screen{border-width:4px;font-size:12px}
+.screen .av,.screen .ph{width:min(12vh,90px);height:min(12vh,90px)}.screen h2{font-size:22px}.stamp{font-size:28px}
+.floor{padding:20px 24px}.seat{width:40px;margin:-15px 0 0 -20px}.seat b{height:28px;font-size:14px}.table{border-width:5px}.table .crest{width:34px;height:36px;font-size:13px}
+.pads{gap:8px}.pad span,.pad.next span{width:66px;height:66px;font-size:13px;border-width:3px}.pad.next{margin:0 6px 0 0}.pad:after{height:12px;width:11px}
+.foot .hint{font-size:12px;text-align:center}.acts{gap:5px}.acts>button{flex:1}.acts button,.acts summary{padding:7px 4px;margin-top:2px}.acts details{margin-top:2px}.list{left:8px;right:8px}
+}
+/* phone held sideways */
+@media(max-height:500px) and (orientation:landscape){
+header h1{font-size:18px}#snd{padding:1px 8px}
+.cols{grid-template-columns:repeat(2,minmax(0,1fr))}
+.game{grid-template:minmax(0,1fr) auto/minmax(0,1fr) minmax(0,1fr);gap:4px}
+.screen .av,.screen .ph{width:19vh;height:19vh}.screen h2{font-size:18px}
+.floor{padding:16px 24px}.table{inset:14% 16%}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;column-gap:8px}.bar{flex-basis:100%;height:5px}
+.pad span,.pad.next span{width:52px;height:52px;font-size:11px}.pad:after{height:6px}.foot .hint{display:none}.acts{flex:1;margin:0}
+}
 </style></head><body><main>
-<header><h1>Auction Room</h1><small>Unofficial fan game · v3 · <a href="photos/credits.txt" target="_blank">Photo credits</a></small><button id="snd" onclick="mute()">Sound on</button></header>
+<header><h1>Auction Room</h1><small>Unofficial fan game · v4 · <a href="photos/credits.txt" target="_blank">Photo credits</a></small><button id="snd" onclick="mute()">Sound on</button></header>
 <div id="app">Connecting…</div>
 </main>
 <script>
