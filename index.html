@@ -51,9 +51,21 @@ label{display:block}label input{width:auto;margin:0 8px 0 0}.row{display:flex;ju
 .em img,.seat img{max-width:80%;max-height:90%}.pick{outline:4px solid #fff;transform:scale(1.12)}.hint{color:#b3132b;font-weight:700}
 #snd{width:auto;margin:0;padding:4px 10px}.conf{position:fixed;top:-12px;width:9px;height:14px;z-index:20;pointer-events:none;animation:drop 2.6s linear forwards}@keyframes drop{to{transform:translateY(105vh) rotate(720deg)}}
 .av{width:min(20vh,150px);height:min(20vh,150px);margin:auto;display:block}
+.ph{position:relative;width:min(20vh,150px);margin:auto}.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:50%;border:4px solid #fff}
 .pads{display:flex;gap:6px}.pads button{line-height:1.2;padding:6px 2px}.pads small{display:block;font-weight:400}
+.pads{justify-content:center;gap:16px;align-items:flex-end}button.pad{width:auto;background:none;box-shadow:none;padding:0;margin:0;display:flex;flex-direction:column;align-items:center;color:#fff}
+.pad span{width:max(68px,11vh);height:max(68px,11vh);border-radius:50%;display:flex;flex-direction:column;justify-content:center;font-weight:700;line-height:1.1;background:radial-gradient(circle at 35% 30%,#ef5a5a,#a3142c);border:4px solid #ffe2a8;box-shadow:0 4px 8px #0005}
+.pad:after{content:"";width:14px;height:26px;background:linear-gradient(90deg,#c98b4a,#7a4a22);border-radius:0 0 7px 7px}
+.pad.next span{width:max(84px,13vh);height:max(84px,13vh);background:radial-gradient(circle at 35% 30%,#3fd07c,#0f6b38);border-color:#ffd35a;font-size:17px}.pad.next{margin-right:18px}
+button.pad.fly{position:fixed;z-index:30;pointer-events:none;animation:lift .9s ease-out forwards}@keyframes lift{40%{transform:translateY(-110px) rotate(-12deg) scale(1.25)}70%{transform:translateY(-100px) rotate(10deg) scale(1.2);opacity:1}100%{transform:translateY(-40px);opacity:0}}
+.screen{transition:background .4s}.won h2{color:#fff;text-shadow:0 3px 6px #0008}
+.glow,.banner,.spark{position:fixed;pointer-events:none;z-index:19}
+.glow{inset:0;box-shadow:inset 0 0 120px 40px var(--t);animation:pulse .55s 6 alternate}@keyframes pulse{from{opacity:.2}}
+.banner{left:50%;top:40%;translate:-50% -50%;width:min(92vw,520px);padding:12px;text-align:center;color:#fff;border:6px solid #ffd35a;border-radius:18px;font:600 clamp(34px,8vw,58px)/1.05 Teko,sans-serif;text-shadow:0 3px 6px #0008;box-shadow:0 14px 40px #0007;animation:boom 3.3s both}
+.banner small{display:block;font-size:.5em}@keyframes boom{0%{transform:scale(0) rotate(-12deg)}12%{transform:scale(1.15) rotate(3deg)}20%,85%{transform:scale(1);opacity:1}100%{transform:scale(.8);opacity:0}}
+.spark{width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px 2px #ffd35a88;opacity:0;animation:spark .9s ease-out forwards}@keyframes spark{0%{opacity:1}100%{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
 </style></head><body><main>
-<header><h1>Auction Room</h1><small>Unofficial fan game</small><button id="snd" onclick="mute()">Sound on</button></header>
+<header><h1>Auction Room</h1><small>Unofficial fan game · <a href="photos/credits.txt" target="_blank">Photo credits</a></small><button id="snd" onclick="mute()">Sound on</button></header>
 <div id="app">Connecting…</div>
 </main>
 <script>
@@ -85,9 +97,20 @@ let chord=0;
 function music(){if(!ac||quiet)return;[[262,330,392],[220,262,330],[175,220,262],[196,247,294]][chord++%4].forEach(f=>tone(f,0,4.2,.025))}
 addEventListener('pointerdown',()=>{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();music();setInterval(music,4000)}else ac.resume()});
 function mute(){quiet=!quiet;$('snd').textContent=quiet?'Sound off':'Sound on';if(ac)quiet?ac.suspend():ac.resume()}
-function celebrate(big){
- if(ac&&!quiet){[523,659,784,1047].forEach((f,i)=>tone(f,i*.13,.45,.12,'triangle'));if(big){const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=b.getChannelData(0),g=ac.createGain();for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/a.length);g.gain.value=.12;n.buffer=b;n.connect(g).connect(ac.destination);n.start()}}
- for(let i=0;i<(big?90:30);i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}%;background:${F[i%10][1]};animation-delay:${Math.random()*.6}s`;document.body.append(c);setTimeout(()=>c.remove(),3400)}
+function celebrate(w){
+ const big=String(w.u)===mine(),col=F[w.u][1],colors=[col,'#ffd35a','#fff'];
+ const add=(cls,css,html,ms)=>{const e=document.createElement('div');e.className=cls;e.style.cssText=css;e.innerHTML=html||'';document.body.append(e);setTimeout(()=>e.remove(),ms)};
+ add('glow','--t:'+col,'',3300);
+ add('banner','background:'+col,`${big?'You got him!':'Sold to '+F[w.u][0]+'!'}<small>${P[w.p].n}, ${money(w.a)}</small>`,3300);
+ for(let b=0;b<(big?7:4);b++){const x=8+Math.random()*84,y=8+Math.random()*55;
+  for(let i=0;i<22;i++){const a=i/22*6.283,d=60+Math.random()*90;add('spark',`left:${x}%;top:${y}%;background:${colors[i%3]};--x:${Math.cos(a)*d}px;--y:${Math.sin(a)*d}px;animation-delay:${b*.35}s`,'',b*350+1100)}}
+ for(let i=0;i<(big?150:70);i++)add('conf',`left:${Math.random()*100}%;background:${colors[i%3]};animation-delay:${Math.random()}s`,'',3700);
+ if(ac&&!quiet){
+  [523,659,784,1047,784,1047,1319].forEach((f,i)=>tone(f,i*.14,.4,.12,'triangle'));
+  [0,.28,.56,.98].forEach(t=>tone(70,t,.22,.3));[523,659,784].forEach(f=>tone(f,1,1.6,.07,'sawtooth'));
+  const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate),d=b.getChannelData(0),g=ac.createGain();
+  for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length)*(.7+.3*Math.sin(i/1500));
+  g.gain.value=big?.18:.08;n.buffer=b;n.connect(g).connect(ac.destination);n.start()}
 }
 function choose(f){sel=f;err='';shown='';const c=$('cd')&&$('cd').value;$('app').innerHTML='';draw();if(c)$('cd').value=c}
 function avatar(p){
@@ -102,6 +125,13 @@ function avatar(p){
  ${beard?`<path d="M30 46Q33 70 50 68T70 46Q62 58 50 56T30 46" fill="${hair}"/>`:''}<circle cx="42" cy="43" r="2.5"/><circle cx="58" cy="43" r="2.5"/><path d="M43 55q7 5 14 0" stroke="#7a2030" stroke-width="2.5" fill="none"/>
  ${style?`<path d="M27 40Q26 14 50 15T73 40Q64 26 50 29T27 40" fill="${hair}"/>`:`<path d="M27 34Q28 13 50 14T73 34Z" fill="${cap}"/><path d="M45 31h36v6H45z" fill="${cap}"/>`}
  ${ball?'<circle cx="18" cy="72" r="9" fill="#c62336"/><path d="M11 67q9 5 14 11" stroke="#fff" fill="none"/>':''}</svg>`}
+// a licensed photo in photos/first-last.jpg replaces the cartoon
+const slug=n=>n.toLowerCase().replace(/ /g,'-');
+const photo=p=>`<div class="ph">${avatar(p)}<img src="photos/${slug(p.n)}.jpg" alt="" onerror="this.remove()"></div>`;
+function raise(el,n){
+ const r=el.getBoundingClientRect(),c=el.cloneNode(true);c.removeAttribute('onclick');c.classList.add('fly');c.style.left=r.left+'px';c.style.top=r.top+'px';
+ document.body.append(c);setTimeout(()=>c.remove(),900);bid(n);
+}
 function pass(){passed=S.i;draw()}
 const emb=f=>`<div class="em" style="background:${F[f][1]}">${F[f][0]}${logo(f)}</div>`;
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -190,16 +220,16 @@ function draw(){
     const no=my===undefined?'Watching':passed===S.i?'You passed':why(my),lf=bidding?(t?+t.f:null):last?last.u:null;
     const at=Math.max(0,here.indexOf(+my));
     const seats=here.map((f,n)=>{const a=(n-at)/here.length*2*Math.PI+Math.PI/2;return `<div class="seat ${String(f)===my?'me':''} ${lf===f?'lead':''}" style="left:${50+46*Math.cos(a)}%;top:${50+46*Math.sin(a)}%"><b style="background:${F[f][1]}">${F[f][0]}</b></div>`}).join('');
-    h=`<div class="stage ${mood}"><div class="anchor"><div class="say" id="say">${esc(say)}</div>${ANCHOR}</div><div class="screen"><div>${SETS[p.k][0]}, ${S.i+1} of ${S.order.length}</div><div class="${mood==='intro'?'in':''}">${avatar(p)}<h2>${p.n}</h2><div>${p.c}, base ${money(p.b)}</div></div>${bidding?'':`<div class="stamp">${last?'SOLD':'UNSOLD'}</div>`}</div></div>
+    h=`<div class="stage ${mood}"><div class="anchor"><div class="say" id="say">${esc(say)}</div>${ANCHOR}</div><div class="screen ${last?'won':''}" ${last?`style="background:${F[last.u][1]}"`:''}><div>${SETS[p.k][0]}, ${S.i+1} of ${S.order.length}</div><div class="${mood==='intro'?'in':''}">${photo(p)}<h2>${p.n}</h2><div>${p.c}, base ${money(p.b)}</div></div>${bidding?'':`<div class="stamp">${last?'SOLD':'UNSOLD'}</div>`}</div></div>
     <div class="floor"><div class="ring"><div class="table">${lf===null?'':`<div class="em crest" style="background:${F[lf][1]}">${F[lf][0]}${logo(lf)}</div>`}<div class="num">${money(last?last.a:t?t.amt:p.b)}</div></div>${seats}</div></div>
-    <div class="foot"><div class="bar"><i id="tm"></i></div><div class="pads">${[0,25,50,100,200].map(n=>{const a=n?(t?t.amt:p.b)+n:price();return `<button onclick="bid(${n})" ${no||!bidding||a>left(my)?'disabled':''}>${n?'+'+(n<100?n+' L':n/100+' Cr'):t?'Next bid':'Base'}<small>${money(a)}</small></button>`}).join('')}</div>
+    <div class="foot"><div class="bar"><i id="tm"></i></div><div class="pads">${[0,25,50,100].map(n=>{const a=n?(t?t.amt:p.b)+n:price();return `<button class="pad ${n?'':'next'}" onclick="raise(this,${n})" ${no||!bidding||a>left(my)?'disabled':''}><span>${n?'+'+(n<100?n+' L':n/100+' Cr'):t?'Next bid':'Base'}<small>${money(a)}</small></span></button>`}).join('')}</div>
     <p class="hint" style="margin:2px 0">${bidding?no||'Choose a paddle':'Next player coming'}</p><div class="acts">${S.solo?`<button style="flex:1" onclick="pass()" ${!bidding||passed===S.i||(t&&t.f===my)?'disabled':''}>${passed===S.i?'Passed':'Pass'}</button>`:''}<details><summary>Squads</summary><div class="box list">${squads}</div></details>${host?`<details><summary>Menu</summary><button onclick="save({phase:'done'})">End auction</button></details>`:''}</div></div>`;
    }
   }
   if(err)h+=`<p role="alert">${esc(err)}</p>`;
  }
  if(h!==shown){const open=[...document.querySelectorAll('details')].map(d=>d.open);$('app').className=cls;$('app').innerHTML=shown=h;document.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i])}
- if(S&&S.phase==='sold'){const w=S.sold.find(x=>x.p===S.order[S.i]);if(w&&party!==code+S.i){party=code+S.i;celebrate(String(w.u)===mine())}}
+ if(S&&S.phase==='sold'){const w=S.sold.find(x=>x.p===S.order[S.i]);if(w&&party!==code+S.i){party=code+S.i;celebrate(w)}}
 }
 setInterval(async()=>{
  if(!S||!code||S.phase==='lobby'||S.phase==='done')return;
