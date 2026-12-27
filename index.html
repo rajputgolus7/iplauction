@@ -91,7 +91,7 @@ header h1{font-size:18px}#snd{padding:1px 8px}
 .pad span,.pad.next span{width:52px;height:52px;font-size:11px}.pad:after{height:6px}.foot .hint{display:none}.acts{flex:1;margin:0}
 }
 </style></head><body><main>
-<header><h1>Auction Room</h1><small>Unofficial fan game · v4 · <a href="photos/credits.txt" target="_blank">Photo credits</a></small><button id="snd" onclick="mute()">Sound on</button></header>
+<header><h1>Auction Room</h1><small>Unofficial fan game · v5 · <a href="photos/credits.txt" target="_blank">Photo credits</a></small><button id="snd" onclick="mute()">Sound on</button></header>
 <div id="app">Connecting…</div>
 </main>
 <script>
@@ -163,6 +163,29 @@ function raise(el,n){
  const r=el.getBoundingClientRect(),c=el.cloneNode(true);c.removeAttribute('onclick');c.classList.add('fly');c.style.left=r.left+'px';c.style.top=r.top+'px';
  document.body.append(c);setTimeout(()=>c.remove(),900);bid(n);
 }
+// ---- winner rules ----
+const NEED={Wicketkeeper:1,Batter:4,'All-rounder':2,'Fast bowler':2,Spinner:2};
+const has=(list,n)=>list.split(',').includes(n);
+function role(p){
+ if(p.k===2||has('MS Dhoni,Rishabh Pant,Sanju Samson,Jos Buttler,KL Rahul,Phil Salt,Devon Conway,Adam Gilchrist,Brendon McCullum,Robin Uthappa',p.n))return 'Wicketkeeper';
+ if(p.k===3||has('Hardik Pandya,Ravindra Jadeja,Sunil Narine,Andre Russell,Rachin Ravindra,Nishant Sindhu,Ramandeep Singh,Yusuf Pathan,Shane Watson,Dwayne Bravo,Kieron Pollard,Irfan Pathan,Daniel Vettori,Jacques Kallis',p.n))return 'All-rounder';
+ if(p.k===4||has('Jasprit Bumrah,Harshit Rana,Mayank Yadav,Kartik Tyagi,Anshul Kamboj,Rajvardhan Hangargekar,Gerald Coetzee,Jofra Archer,Spencer Johnson,Fazalhaq Farooqi,Lasith Malinga,Zaheer Khan,Ashish Nehra,Dale Steyn,Brett Lee,Shaun Tait',p.n))return 'Fast bowler';
+ if(p.k===5||has('Rashid Khan,Wanindu Hasaranga,Shane Warne,Anil Kumble,Harbhajan Singh,Muttiah Muralitharan',p.n))return 'Spinner';
+ return 'Batter';
+}
+const star=p=>p.k===0||has('Travis Head,Heinrich Klaasen,Nicholas Pooran,KL Rahul,Shreyas Iyer,Abhishek Sharma,Phil Salt,Axar Patel,Mitchell Starc,Trent Boult,Pat Cummins,Josh Hazlewood,Kagiso Rabada,Arshdeep Singh,Mohammed Siraj,Kuldeep Yadav,Varun Chakravarthy,Yuzvendra Chahal,AB de Villiers,Chris Gayle,Suresh Raina,Adam Gilchrist,Lasith Malinga,Dwayne Bravo,Shane Warne,Muttiah Muralitharan,Jacques Kallis',p.n);
+function evaluate(teams){
+ const rows=teams.map(f=>{const q=sold(f).map(x=>P[x.p]),miss=[];let bal=0;
+  for(const [r,n] of Object.entries(NEED)){const c=q.filter(p=>role(p)===r).length;bal+=Math.min(c,n);if(c<n)miss.push((n-c)+' '+r.toLowerCase()+(n-c>1?'s':''))}
+  return {f,bal,stars:q.filter(star).length,purse:left(f),miss}});
+ const cmp=(a,b)=>b.bal-a.bal||b.stars-a.stars||b.purse-a.purse;
+ rows.sort(cmp);rows.forEach((r,i)=>r.rank=i&&!cmp(rows[i-1],r)?rows[i-1].rank:i+1);return rows;
+}
+const RULES=`<ol><li><b>Team balance comes first.</b> One point for each place filled: ${Object.entries(NEED).map(([r,n])=>n+' '+r.toLowerCase()+(n>1?'s':'')).join(', ')} (11 places).</li><li><b>Equal balance?</b> The team with more ★ top-rated players wins.</li><li><b>Still equal?</b> The team with more purse left wins.</li></ol>`;
+function results(here){
+ const rows=evaluate(here),win=rows.filter(r=>r.rank===1);
+ return `<h2>🏆 ${!rows[0]||!(S.sold||[]).length?'No players were sold':win.map(r=>F[r.f][0]).join(' and ')+(win.length>1?' share the title':' wins')}</h2>`+rows.map(r=>`<div class="row" style="border-left:8px solid ${F[r.f][1]};padding:4px 8px;margin-top:6px"><span><b>${r.rank}. ${F[r.f][0]}${String(r.f)===mine()?' (you)':''}</b><br><small>${r.miss.length?'Missing '+r.miss.join(', '):'Fully balanced'}</small></span><span style="text-align:right">Balance ${r.bal}/11<br><small>★ ${r.stars} · ${money(r.purse)} left</small></span></div>`).join('');
+}
 function pass(){passed=S.i;draw()}
 const emb=f=>`<div class="em" style="background:${F[f][1]}">${F[f][0]}${logo(f)}</div>`;
 const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -204,7 +227,7 @@ function pick(k){save({sets:S.sets.includes(k)?S.sets.filter(x=>x!==k):[...S.set
 const mix=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
 async function start(){
  await run(async()=>{for(let f=0;f<10;f++)if(S.solo&&!T[f])await seat(f).set({...blank(f,''),bot:1})});
- if(!err)save({phase:'bid',i:0,sold:[],re:false,order:S.sets.flatMap(k=>mix(P.map((p,i)=>i).filter(i=>P[i].k===k)))});
+ if(!err)save({phase:'rules',i:0,sold:[],re:false,order:S.sets.flatMap(k=>mix(P.map((p,i)=>i).filter(i=>P[i].k===k)))});
 }
 function bid(step){const f=mine(),t=best(),a=step?(t?t.amt:cur().b)+step:price();
  if(S.phase!=='bid'||why(f)||a>left(f))return;run(()=>seat(f).set({...T[f],bi:S.i,amt:a,ts:Date.now()}))}
@@ -233,16 +256,18 @@ function draw(){
   <div class="box"><p class="hint">${sel===null?'Select a team first to unlock the buttons.':'Your team: '+F[sel][0]+'. Step 2: choose how to play.'}</p><h2>Play with friends</h2><button ${off} onclick="join(newCode(),true)">Create friends room</button><input id="cd" maxlength="4" placeholder="Room code" aria-label="Room code" value="${esc(location.hash.slice(1))}"><button ${off} onclick="join($('cd').value.trim().toUpperCase())">Join room</button><h2 style="margin-top:16px">Play alone</h2><button ${off} onclick="join(newCode(),true,true)">Play with computer</button><p id="er" role="alert">${esc(err)}</p></div>`;
  }else{
   const host=S.host===me,my=mine(),bidding=S.phase==='bid',t=bidding||S.phase==='sold'?best():null;
-  const k=S.phase+S.i+(bidding&&t?t.amt:'');if(k!==key){key=k;end=Date.now()+(S.phase==='sold'?3500:12000)}
+  const k=S.phase+S.i+(bidding&&t?t.amt:'');if(k!==key){key=k;end=Date.now()+(S.phase==='sold'?3500:S.phase==='rules'?10000:12000)}
   const here=F.map((x,f)=>f).filter(f=>T[f]);
   if(S.phase==='lobby'){
    cls='cols';const need=my===undefined||!S.sets.length||(!S.solo&&here.length<2);
    h=`<div class="box"><h2>${S.solo?'Play with computer':'Room code '+esc(code)}</h2><p>Pick your team.${S.solo?'':' '+here.length+' joined, at least 2 needed.'}</p><div class="emblems">${F.map((x,f)=>`<button class="em" style="background:${x[1]};color:#fff" onclick="claim(${f})" ${T[f]&&T[f].u!==me?'disabled':''}>${x[0]}${String(f)===my?' ✓':''}</button>`).join('')}</div></div>
    <div class="box"><h2>Auction sets</h2>${SETS.map((s,i)=>`<label><input type="checkbox" onchange="pick(${i})" ${S.sets.includes(i)?'checked':''} ${host?'':'disabled'}>${s[0]} (${s[2].split(',').length})</label>`).join('')}
    <p class="hint">${my===undefined?'Tap a free team to continue.':!S.sets.length?'Tick at least one set.':!S.solo&&here.length<2?'Waiting for one more friend. Share the room code.':'Ready to start.'}</p>${host?`<button onclick="start()" ${need?'disabled':''}>Start auction</button>`:'<p>The room creator starts the auction.</p>'}<button onclick="home()">Back</button></div>`;
+  }else if(S.phase==='rules'){
+   h=`<div class="box" style="max-width:560px;margin:auto"><h2>How the winner is decided</h2>${RULES}<p class="hint">Auction starts in <span id="count">10</span> seconds…</p></div>`;
   }else{
    const squads=here.map(f=>`<details><summary class="row"><b>${F[f][0]}${String(f)===my?' (you)':''}</b> <span>${sold(f).length} players, ${money(left(f))} left</span></summary>${sold(f).map(s=>`<div class="row"><span>${P[s.p].n}</span><span>${money(s.a)}</span></div>`).join('')}</details>`).join('');
-   if(S.phase==='done')h=`<div class="box"><h2>Auction complete</h2>${squads}<button onclick="home()">New auction</button></div>`;
+   if(S.phase==='done')h=`<div class="box">${results(here)}<h2 style="margin-top:12px">Squads</h2>${squads}<button onclick="home()">New auction</button></div>`;
    else{
     cls='game';
     const p=cur(),last=bidding?null:S.sold.find(x=>x.p===S.order[S.i]);
@@ -251,7 +276,7 @@ function draw(){
     const no=my===undefined?'Watching':passed===S.i?'You passed':why(my),lf=bidding?(t?+t.f:null):last?last.u:null;
     const at=Math.max(0,here.indexOf(+my));
     const seats=here.map((f,n)=>{const a=(n-at)/here.length*2*Math.PI+Math.PI/2;return `<div class="seat ${String(f)===my?'me':''} ${lf===f?'lead':''}" style="left:${50+46*Math.cos(a)}%;top:${50+46*Math.sin(a)}%"><b style="background:${F[f][1]}">${F[f][0]}${logo(f)}</b></div>`}).join('');
-    h=`<div class="stage ${mood}"><div class="anchor"><div class="say" id="say">${esc(say)}</div>${ANCHOR}</div><div class="screen ${last?'won':''}" ${last?`style="background:${F[last.u][1]}"`:''}><div>${SETS[p.k][0]}, ${S.i+1} of ${S.order.length}</div><div class="${mood==='intro'?'in':''}">${photo(p)}<h2>${p.n}</h2><div>${p.c}, base ${money(p.b)}</div></div>${bidding?'':`<div class="stamp">${last?'SOLD':'UNSOLD'}</div>`}</div></div>
+    h=`<div class="stage ${mood}"><div class="anchor"><div class="say" id="say">${esc(say)}</div>${ANCHOR}</div><div class="screen ${last?'won':''}" ${last?`style="background:${F[last.u][1]}"`:''}><div>${SETS[p.k][0]}, ${S.i+1} of ${S.order.length}</div><div class="${mood==='intro'?'in':''}">${photo(p)}<h2>${p.n}${star(p)?' ★':''}</h2><div>${p.c}, base ${money(p.b)}</div></div>${bidding?'':`<div class="stamp">${last?'SOLD':'UNSOLD'}</div>`}</div></div>
     <div class="floor"><div class="ring"><div class="table">${lf===null?'':`<div class="em crest" style="background:${F[lf][1]}">${F[lf][0]}${logo(lf)}</div>`}<div class="num">${money(last?last.a:t?t.amt:p.b)}</div></div>${seats}</div></div>
     <div class="foot"><div class="bar"><i id="tm"></i></div><div class="pads">${[0,25,50,100].map(n=>{const a=n?(t?t.amt:p.b)+n:price();return `<button class="pad ${n?'':'next'}" onclick="raise(this,${n})" ${no||!bidding||a>left(my)?'disabled':''}><span>${n?'+'+(n<100?n+' L':n/100+' Cr'):t?'Next bid':'Base'}<small>${money(a)}</small></span></button>`}).join('')}</div>
     <p class="hint" style="margin:2px 0">${bidding?no||'Choose a paddle':'Next player coming'}</p><div class="acts">${S.solo?`<button style="flex:1" onclick="pass()" ${!bidding||passed===S.i||(t&&t.f===my)?'disabled':''}>${passed===S.i?'Passed':'Pass'}</button>`:''}<details><summary>Squads</summary><div class="box list">${squads}</div></details>${host?`<details><summary>Menu</summary><button onclick="save({phase:'done'})">End auction</button></details>`:''}</div></div>`;
@@ -268,10 +293,11 @@ setInterval(async()=>{
  if($('tm'))$('tm').style.width=rem/120+'%';
  const st=document.querySelector('.stage');
  if(st&&S.phase==='bid'&&rem<4000&&rem){st.className='stage warn';$('say').textContent=rem<2000?'Going twice…':'Going once…'}
+ if($('count'))$('count').textContent=Math.ceil(rem/1000);
  if(S.host!==me||busy)return;
  if(rem){if(S.phase==='bid'){if(passed===S.i){const a=price();if(!Object.keys(T).some(f=>T[f].bot&&!why(f)&&a<=cur().b*(((+f+3)*(S.order[S.i]+7)*37%101)/20)))end=Date.now();else botBid()}else if(rem<10500&&Math.random()<.12)botBid()}return}
  busy=true;
- if(S.phase==='bid'){const t=best();await save({phase:'sold',sold:t?[...S.sold,{p:S.order[S.i],u:+t.f,a:t.amt}]:S.sold})}else await next();
+ if(S.phase==='rules')await save({phase:'bid'});else if(S.phase==='bid'){const t=best();await save({phase:'sold',sold:t?[...S.sold,{p:S.order[S.i],u:+t.f,a:t.amt}]:S.sold})}else await next();
  setTimeout(()=>busy=false,600);
 },250);
 function phpDb(token){
