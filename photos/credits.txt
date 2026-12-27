@@ -13,3 +13,21 @@ ravindra-jadeja https://share.google/PHx0xrOnjIyXYQUEz
 hardik-pandya.jpg https://share.google/rMCQgmRTKKgqgviT9
 
 
+
+# DISCLAIMER & COPYRIGHT NOTICE
+
+**This project is created purely for entertainment and recreational purposes.**
+
+This is an independent, unofficial fan-made IPL Auction Game. It is not affiliated with, endorsed by, sponsored by, or associated with the Board of Control for Cricket in India (BCCI), the Indian Premier League (IPL), or any IPL franchise, team, player, sponsor, or official organization.
+
+All player photographs, team logos, names, trademarks, and other third-party visual assets featured in this project remain the property of their respective owners and copyright holders. They are included solely for identification, recognition, and illustrative purposes.
+
+**No ownership, authorship, or intellectual property rights over third-party materials are claimed by this project or its developers.**
+
+This project is a fan-created simulation intended to celebrate cricket and provide an enjoyable auction experience. It does not represent actual IPL auctions, official team decisions, player contracts, or real-world franchise activities.
+
+There is no intention to misrepresent, exploit, damage, or infringe upon the rights or reputation of any individual, organization, brand, or intellectual property owner.
+
+If you are a rights holder and have concerns regarding the use of any material, please contact the project developer for review and appropriate action.
+
+**Made by WebSarthak | An independent cricket fan project.**
