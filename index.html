@@ -91,7 +91,7 @@ header h1{font-size:18px}#snd{padding:1px 8px}
 .pad span,.pad.next span{width:52px;height:52px;font-size:11px}.pad:after{height:6px}.foot .hint{display:none}.acts{flex:1;margin:0}
 }
 </style></head><body><main>
-<header><h1>Auction Room</h1><small>Unofficial fan game · v5 · <a href="photos/credits.txt" target="_blank">Photo credits</a></small><button id="snd" onclick="mute()">Sound on</button></header>
+<header><h1>Auction Room</h1><small>Unofficial fan game · v9 · <a href="photos/credits.txt" target="_blank">Photo credits</a></small><button id="snd" onclick="mute()">Sound on</button></header>
 <div id="app">Connecting…</div>
 </main>
 <script>
@@ -126,8 +126,31 @@ let sel=null,passed=-1,ac,quiet=false,party='';
 function tone(f,at,d,v,type){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(.4,d/4));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
 let chord=0;
 function music(){if(!ac||quiet)return;[[262,330,392],[220,262,330],[175,220,262],[196,247,294]][chord++%4].forEach(f=>tone(f,0,4.2,.025))}
-addEventListener('pointerdown',()=>{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();music();setInterval(music,4000)}else ac.resume()});
-function mute(){quiet=!quiet;$('snd').textContent=quiet?'Sound off':'Sound on';if(ac)quiet?ac.suspend():ac.resume()}
+// mute is remembered, and only the sound button can turn sound back on
+try{quiet=localStorage.getItem('arMute')==='1'}catch(e){}
+const label=()=>document.getElementById('snd').textContent=quiet?'🔇 Sound off':'🔊 Sound on';
+function wake(){if(quiet)return;if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(''));music();setInterval(music,4000)}else ac.resume()}
+addEventListener('pointerdown',e=>{if(e.target.id!=='snd')wake()});
+function mute(){quiet=!quiet;try{localStorage.setItem('arMute',quiet?'1':'0')}catch(e){}label();if(quiet){if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel()}else wake()}
+label();
+// anchor voice, using the speech voices already on the device
+const TEAM=['Chennai Super Kings','Delhi Capitals','Gujarat Titans','Kolkata Knight Riders','Lucknow Super Giants','Mumbai Indians','Punjab Kings','Rajasthan Royals','Royal Challengers Bengaluru','Sunrisers Hyderabad'];
+const words=l=>l>=100?Math.floor(l/100)+' crore'+(l%100?' '+l%100+' lakh':''):l+' lakh';
+let said='';
+function voice(){const v=speechSynthesis.getVoices(),woman=/neerja|heera|veena|swara|samantha|zira|aria|jenny|sonia|female/i,en=v.filter(x=>/^en/i.test(x.lang)),india=en.filter(x=>/IN$/i.test(x.lang));
+ return india.find(x=>woman.test(x.name))||india[0]||en.find(x=>woman.test(x.name))||en[0]||null}
+function speak(text,key){
+ if(key===said)return;said=key;if(quiet||!window.speechSynthesis)return;
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=voice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-IN';u.rate=1;u.pitch=1.08;speechSynthesis.speak(u)}
+function narrate(){
+ if(!S||!code||S.phase==='lobby')return;
+ if(S.phase==='rules')return speak('Welcome to the auction, everyone! Remember, a balanced team wins. Let us begin.',code+'rules');
+ if(S.phase==='done'){const r=evaluate(F.map((x,f)=>f).filter(f=>T[f]));return speak(r[0]&&(S.sold||[]).length?'That brings the auction to a close. Congratulations, '+r.filter(x=>x.rank===1).map(x=>TEAM[x.f]).join(' and ')+'!':'That brings the auction to a close.',code+'done')}
+ const p=cur();
+ if(S.phase==='sold'){const w=S.sold.find(x=>x.p===S.order[S.i]);return speak(w?'Sold! '+p.n+' goes to '+TEAM[w.u]+', for '+words(w.a)+'.':p.n+' goes unsold.',code+'s'+S.i)}
+ const t=best();
+ speak(t?words(t.amt)+', '+TEAM[t.f]+'.':'Next up, from '+p.c.replace(/^[^A-Za-z]+/,'')+', '+p.n+'. Base price, '+words(p.b)+'.',code+S.i+(t?t.amt:''));
+}
 function celebrate(w){
  const big=String(w.u)===mine(),col=F[w.u][1],colors=[col,'#ffd35a','#fff'];
  const add=(cls,css,html,ms)=>{const e=document.createElement('div');e.className=cls;e.style.cssText=css;e.innerHTML=html||'';document.body.append(e);setTimeout(()=>e.remove(),ms)};
@@ -286,13 +309,14 @@ function draw(){
  }
  if(h!==shown){const open=[...document.querySelectorAll('details')].map(d=>d.open);$('app').className=cls;$('app').innerHTML=shown=h;document.querySelectorAll('details').forEach((d,i)=>d.open=!!open[i])}
  if(S&&S.phase==='sold'){const w=S.sold.find(x=>x.p===S.order[S.i]);if(w&&party!==code+S.i){party=code+S.i;celebrate(w)}}
+ narrate();
 }
 setInterval(async()=>{
  if(!S||!code||S.phase==='lobby'||S.phase==='done')return;
  const rem=Math.max(0,end-Date.now());
  if($('tm'))$('tm').style.width=rem/120+'%';
  const st=document.querySelector('.stage');
- if(st&&S.phase==='bid'&&rem<4000&&rem){st.className='stage warn';$('say').textContent=rem<2000?'Going twice…':'Going once…'}
+ if(st&&S.phase==='bid'&&rem<4000&&rem){st.className='stage warn';$('say').textContent=rem<2000?'Going twice…':'Going once…';speak(rem<2000?'Going twice.':'Going once.',code+S.i+$('say').textContent+((best()||{}).amt||''))}
  if($('count'))$('count').textContent=Math.ceil(rem/1000);
  if(S.host!==me||busy)return;
  if(rem){if(S.phase==='bid'){if(passed===S.i){const a=price();if(!Object.keys(T).some(f=>T[f].bot&&!why(f)&&a<=cur().b*(((+f+3)*(S.order[S.i]+7)*37%101)/20)))end=Date.now();else botBid()}else if(rem<10500&&Math.random()<.12)botBid()}return}
