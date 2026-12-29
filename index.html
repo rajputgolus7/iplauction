@@ -117,7 +117,7 @@ header h1{font-size:18px}#snd{padding:1px 8px}
 .pad span,.pad.next span{width:52px;height:52px;font-size:11px}.pad:after{height:6px}.foot .hint{display:none}.acts{flex:1;margin:0}
 }
 </style></head><body><main>
-<header><h1>Auction Room</h1><small>Unofficial fan game · v12 · <a href="photos/credits.txt" target="_blank">Photo credits</a></small><button id="snd" onclick="mute()">Sound on</button></header>
+<header><h1>Auction Room</h1><small>Unofficial fan game · v13 · <a href="photos/credits.txt" target="_blank">Photo credits</a></small><button id="snd" onclick="mute()">Sound on</button></header>
 <div id="app">Connecting…</div>
 </main>
 <script>
@@ -157,25 +157,46 @@ try{quiet=localStorage.getItem('arMute')==='1'}catch(e){}
 const label=()=>document.getElementById('snd').textContent=quiet?'🔇 Sound off':'🔊 Sound on';
 function wake(){if(quiet)return;if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(''));music();setInterval(music,4000)}else ac.resume()}
 addEventListener('pointerdown',e=>{if(e.target.id!=='snd')wake()});
-function mute(){quiet=!quiet;try{localStorage.setItem('arMute',quiet?'1':'0')}catch(e){}label();if(quiet){if(ac)ac.suspend();if(window.speechSynthesis)speechSynthesis.cancel();document.body.classList.remove('talking')}else wake()}
+function mute(){quiet=!quiet;try{localStorage.setItem('arMute',quiet?'1':'0')}catch(e){}label();if(quiet){if(ac)ac.suspend();hush()}else wake()}
 label();
 // anchor voice, using the speech voices already on the device
 const TEAM=['Chennai Super Kings','Delhi Capitals','Gujarat Titans','Kolkata Knight Riders','Lucknow Super Giants','Mumbai Indians','Punjab Kings','Rajasthan Royals','Royal Challengers Bengaluru','Sunrisers Hyderabad'];
 const words=l=>l>=100?Math.floor(l/100)+' crore'+(l%100?' '+l%100+' lakh':''):l+' lakh';
-let said='';
-function voice(){const v=speechSynthesis.getVoices(),woman=/neerja|heera|veena|swara|samantha|zira|aria|jenny|sonia|female/i,en=v.filter(x=>/^en/i.test(x.lang)),india=en.filter(x=>/IN$/i.test(x.lang));
- return india.find(x=>woman.test(x.name))||india[0]||en.find(x=>woman.test(x.name))||en[0]||null}
-function speak(text,key){
- if(key===said)return;said=key;if(quiet||!window.speechSynthesis)return;
- speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=voice();if(v){u.voice=v;u.lang=v.lang}else u.lang='en-IN';u.rate=1;u.pitch=1.08;const talk=on=>document.body.classList.toggle('talking',on);u.onstart=()=>talk(true);u.onend=u.onerror=()=>talk(false);speechSynthesis.speak(u)}
+// anchor voice: recorded clips in voice/ (same sound on every device); device speech only if they are missing
+let said='',turn=0,playing=[];
+const clips={};
+const load=k=>clips[k]||(clips[k]=fetch('voice/'+k+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no))).catch(e=>{delete clips[k];throw e}));
+const amt=l=>[l>=100&&'c'+Math.floor(l/100),l%100&&'l'+l%100].filter(Boolean);
+const talk=on=>document.body.classList.toggle('talking',on);
+function hush(){turn++;playing.forEach(n=>{n.onended=null;try{n.stop()}catch(e){}});playing=[];if(window.speechSynthesis)speechSynthesis.cancel();talk(false)}
+function device(text){if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(text);u.lang='en-IN';u.onstart=()=>talk(true);u.onend=u.onerror=()=>talk(false);speechSynthesis.speak(u)}
+async function speak(keys,text,key){
+ if(key===said)return;said=key;if(quiet||!ac)return;
+ hush();const mine=turn;
+ try{
+  const bufs=await Promise.all(keys.map(load));if(mine!==turn||quiet)return;
+  let at=ac.currentTime+.02;
+  playing=bufs.map(b=>{const n=ac.createBufferSource();n.buffer=b;n.connect(ac.destination);n.start(at);at+=b.duration+.04;return n});
+  talk(true);playing[playing.length-1].onended=()=>talk(false);
+ }catch(e){if(mine===turn)device(text)}
+}
+// fetch likely lines early so they start without a wait
+let warmed='';
+function warm(){
+ if(!ac||!S.order.length||warmed===code+S.i)return;warmed=code+S.i;
+ const t=best(),base=t?t.amt:cur().b,keys=['once','twice','base','for','unsold',...F.map((x,f)=>'t'+f),...amt(cur().b)];
+ [S.order[S.i],S.order[S.i+1]].forEach(n=>{if(n!==undefined)keys.push('n'+n,'s'+n)});
+ [5,10,20,25,50,100].forEach(d=>keys.push(...amt(base+d)));
+ keys.forEach(k=>load(k).catch(()=>{}));
+}
 function narrate(){
  if(!S||!code||S.phase==='lobby')return;
- if(S.phase==='rules')return speak('Welcome to the auction, everyone! Remember, a balanced team wins. Let us begin.',code+'rules');
- if(S.phase==='done'){const r=evaluate(F.map((x,f)=>f).filter(f=>T[f]));return speak(r[0]&&(S.sold||[]).length?'That brings the auction to a close. Congratulations, '+r.filter(x=>x.rank===1).map(x=>TEAM[x.f]).join(' and ')+'!':'That brings the auction to a close.',code+'done')}
- const p=cur();
- if(S.phase==='sold'){const w=S.sold.find(x=>x.p===S.order[S.i]);return speak(w?'Sold! '+p.n+' goes to '+TEAM[w.u]+', for '+words(w.a)+'.':p.n+' goes unsold.',code+'s'+S.i)}
+ if(S.phase==='rules'){warm();return speak(['welcome'],'Welcome to the auction, everyone!',code+'rules')}
+ if(S.phase==='done'){const r=evaluate(F.map((x,f)=>f).filter(f=>T[f])),win=(S.sold||[]).length?r.filter(x=>x.rank===1):[];return speak(['end',...(win.length?['congrats',...win.map(x=>'t'+x.f)]:[])],'That brings the auction to a close. '+(win.length?'Congratulations, '+win.map(x=>TEAM[x.f]).join(' and '):''),code+'done')}
+ const p=cur(),id=S.order[S.i];warm();
+ if(S.phase==='sold'){const w=S.sold.find(x=>x.p===id);return speak(w?['s'+id,'t'+w.u,'for',...amt(w.a)]:['unsold'],w?'Sold! '+p.n+' goes to '+TEAM[w.u]+', for '+words(w.a):p.n+' goes unsold.',code+'s'+S.i)}
  const t=best();
- speak(t?words(t.amt)+', '+TEAM[t.f]+'.':'Next up, from '+p.c.replace(/^[^A-Za-z]+/,'')+', '+p.n+'. Base price, '+words(p.b)+'.',code+S.i+(t?t.amt:''));
+ speak(t?[...amt(t.amt),'t'+t.f]:['n'+id,'base',...amt(p.b)],t?words(t.amt)+', '+TEAM[t.f]:'Next up, '+p.n+'. Base price, '+words(p.b),code+S.i+(t?t.amt:''));
 }
 function celebrate(w){
  const big=String(w.u)===mine(),col=F[w.u][1],colors=[col,'#ffd35a','#fff'];
@@ -323,7 +344,7 @@ function draw(){
   <div class="box"><p class="hint">${sel===null?'Select a team first to unlock the buttons.':'Your team: '+F[sel][0]+'. Step 2: choose how to play.'}</p><h2>Play with friends</h2><button ${off} onclick="join(newCode(),true)">Create friends room</button><input id="cd" maxlength="4" placeholder="Room code" aria-label="Room code" value="${esc(location.hash.slice(1))}"><button ${off} onclick="join($('cd').value.trim().toUpperCase())">Join room</button><h2 style="margin-top:16px">Play alone</h2><button ${off} onclick="join(newCode(),true,true)">Play with computer</button><p id="er" role="alert">${esc(err)}</p></div>${arena()}`;
  }else{
   const host=S.host===me,my=mine(),bidding=S.phase==='bid',t=bidding||S.phase==='sold'?best():null;
-  const k=S.phase+S.i+(bidding&&t?t.amt:'');if(k!==key){key=k;end=Date.now()+(S.phase==='sold'?3500:S.phase==='rules'?10000:12000)}
+  const k=S.phase+S.i+(bidding&&t?t.amt:'');if(k!==key){key=k;end=Date.now()+(S.phase==='sold'?5500:S.phase==='rules'?10000:12000)}
   const here=F.map((x,f)=>f).filter(f=>T[f]);
   if(S.phase==='lobby'){
    cls='cols home';const need=my===undefined||!S.sets.length||(!S.solo&&here.length<2);
@@ -360,7 +381,7 @@ setInterval(async()=>{
  const rem=Math.max(0,end-Date.now());
  if($('tm'))$('tm').style.width=rem/120+'%';
  const st=document.querySelector('.stage');
- if(st&&S.phase==='bid'&&rem<4000&&rem){st.className='stage warn';$('say').textContent=rem<2000?'Going twice…':'Going once…';speak(rem<2000?'Going twice.':'Going once.',code+S.i+$('say').textContent+((best()||{}).amt||''))}
+ if(st&&S.phase==='bid'&&rem<4000&&rem){st.className='stage warn';$('say').textContent=rem<2000?'Going twice…':'Going once…';speak([rem<2000?'twice':'once'],rem<2000?'Going twice.':'Going once.',code+S.i+$('say').textContent+((best()||{}).amt||''))}
  if($('count'))$('count').textContent=Math.ceil(rem/1000);
  if(S.host!==me||busy)return;
  if(rem){if(S.phase==='bid'){if(passed===S.i){const a=price();if(!Object.keys(T).some(f=>T[f].bot&&!why(f)&&a<=cur().b*(((+f+3)*(S.order[S.i]+7)*37%101)/20)))end=Date.now();else botBid()}else if(rem<10500&&Math.random()<.12)botBid()}return}
